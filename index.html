@@ -1369,6 +1369,7 @@ function updateMyLocationOnMap(pos,center=false){
   if(!map||!window.google?.maps)return;
   const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=Number(pos.coords.accuracy||0);
   const point={lat,lng};
+  if(!hasShopCoordinates(point))return;
   try{
     localStorage.setItem('garant_last_location',JSON.stringify({
       lat,lng,accuracy:acc,timestamp:Date.now()
@@ -1610,8 +1611,9 @@ async function initMap(){
  }
  map.addListener('click',e=>{
    if(!picking)return;
-   picking=false;
    const pos={lat:e.latLng.lat(),lng:e.latLng.lng()};
+   if(!hasShopCoordinates(pos))return;
+   picking=false;
    if(window.__editingPoint){
      window.__editingPoint=false;
      editCoords=pos;
@@ -1680,6 +1682,7 @@ function parseGoogleMapsTarget(urlText){
 }
 async function centerOnSearchTarget(target,label=''){
   if(!map)await initMap();
+  if(!hasShopCoordinates(target))return;
   const pos={lat:Number(target.lat),lng:Number(target.lng)};
   map.setCenter(pos);map.setZoom(18);
   if(draftPin){draftPin.setMap(null);draftPin=null}
@@ -1800,6 +1803,7 @@ async function searchGoogleStoresInView(){
     const {places}=await Place.searchNearby(request);
     for(const place of (places||[])){
       if(!place.location||isAlreadyInGarantPlace(place))continue;
+      if(!hasShopCoordinates({lat:place.location.lat(),lng:place.location.lng()}))continue;
       const marker=new google.maps.Marker({
         position:place.location,
         map,
@@ -2706,6 +2710,7 @@ window.openNewShopFromMap=async()=>{
   openModal('newShopModal');
 }
 function setNewCoords(p){
+ if(p&&!hasShopCoordinates(p))p=null;
  newCoords=p;
  if(draftPin){draftPin.setMap(null);draftPin=null}
  if(p&&map&&window.google?.maps){
