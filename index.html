@@ -614,6 +614,7 @@ tr:hover td{background:#fbfdff}
   <div class="row"><button class="light" onclick="editUseMyLocation()">📍 Взять GPS</button><button class="light" onclick="editPickOnMap()">🗺️ Поставить точку на карте</button></div>
   <p id="esPos" class="muted"></p>
   <button class="primary" style="width:100%" onclick="saveEditShop()">Сохранить изменения</button>
+  <button type="button" class="danger hidden" id="esDelete" style="width:100%;margin-top:8px" onclick="deleteEditedShop()">Удалить магазин</button>
 </div></div>
 
 
@@ -2395,8 +2396,16 @@ window.deleteShopFromList=async(id)=>{
   if(!confirm('Удалить магазин «'+s.name+'» из списка?'+(location?'\n'+location:'')+'\n\nОн исчезнет из списка и карты. История заказов сохранится.'))return;
   const {error}=await db.rpc('soft_delete_shop',{p_shop_id:id});
   if(error)return toast('Не удалось удалить магазин: '+error.message);
-  toast('Магазин удалён из списка');
-  if(selectedShop?.id===id){selectedShop=null;closeModals()}
+  toast('Магазин удалён из списка и с карты');
+  if(selectedShop?.id===id){
+    if($('editShopModal').classList.contains('open')){
+      editCoords=null;
+      if(draftPin){draftPin.setMap(null);draftPin=null}
+      if(infoWindow)infoWindow.close();
+    }
+    selectedShop=null;
+    closeModals();
+  }
   await refreshAll();
   if(selectedEmployee&&$('employeeCardModal').classList.contains('open')){
     renderEmployeeShopInfo(selectedEmployee);
@@ -2868,6 +2877,17 @@ window.saveVisit=async()=>{
 };
 
 let editCoords=null;
+window.deleteEditedShop=async()=>{
+  if(!selectedShop)return;
+  const button=$('esDelete');
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    await window.deleteShopFromList(selectedShop.id);
+  }finally{
+    button.disabled=false;
+  }
+};
 window.openEditShop=()=>{
   if(!selectedShop)return;
   closeModals();
@@ -2885,6 +2905,7 @@ window.openEditShop=()=>{
   $('esOpenedByName').disabled=!isManager();
   $('esAgent').value=selectedShop.agent_id||'';
   $('esAgent').disabled=!isManager();
+  $('esDelete').classList.toggle('hidden',!isManager());
   editCoords=(selectedShop.lat!=null&&selectedShop.lng!=null)?{lat:Number(selectedShop.lat),lng:Number(selectedShop.lng)}:null;
   $('esPos').textContent=editCoords?`Точка: ${editCoords.lat.toFixed(6)}, ${editCoords.lng.toFixed(6)}`:'Точка на карте не задана';
   openModal('editShopModal');
