@@ -1857,6 +1857,15 @@ async function importGooglePlaceToNewShop(place){
   openModal('newShopModal');
 }
 
+function hasShopCoordinates(shop){
+  const {lat,lng}=shop;
+  if(lat==null||lng==null||String(lat).trim()===''||String(lng).trim()==='')return false;
+  const latitude=Number(lat),longitude=Number(lng);
+  return Number.isFinite(latitude)&&Number.isFinite(longitude)&&
+    Math.abs(latitude)<=90&&Math.abs(longitude)<=180&&
+    (latitude!==0||longitude!==0);
+}
+
 function drawMap(fitAll=false){
  if(!map)return;
  markers.forEach(m=>m.setMap(null));markers=[];
@@ -1872,7 +1881,7 @@ function drawMap(fitAll=false){
  const bounds=new google.maps.LatLngBounds();
  let geoCount=0;
  visible.forEach(s=>{
-   if(Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng))){
+   if(hasShopCoordinates(s)){
      const pos={lat:Number(s.lat),lng:Number(s.lng)};
      const marker=new google.maps.Marker({
        position:pos,
@@ -1996,7 +2005,7 @@ async function renderVisitRoutePage(){
   holder.innerHTML=rows.length?rows.map(s=>{
     const d=visitRouteDaysUntil(s);
     const dueText=d<0?'Просрочено '+Math.abs(d)+' дн.':d===0?'Сегодня':d===1?'Завтра':'Через '+d+' дн.';
-    const hasGeo=Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng));
+    const hasGeo=hasShopCoordinates(s);
     return `<label class="card" style="display:block;margin:7px 0;cursor:pointer">
       <div style="display:flex;gap:10px;align-items:flex-start">
         <input type="checkbox" class="visitRouteCheck" value="${s.id}" ${visitRouteSelected.has(s.id)?'checked':''} ${hasGeo?'':'disabled'} style="width:auto;margin-top:3px">
@@ -2016,7 +2025,7 @@ async function renderVisitRoutePage(){
   }));
 
   const dueNow=rows.filter(s=>(visitRouteDaysUntil(s)??1)<=0).length;
-  const withGeo=rows.filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng))).length;
+  const withGeo=rows.filter(s=>hasShopCoordinates(s)).length;
   $('visitRouteSummary').innerHTML=`<b>К посещению: ${rows.length}</b><div class="muted">Срок уже наступил: ${dueNow} · с координатами: ${withGeo} · выбрано в маршрут: ${visitRouteSelected.size}</div>`;
 
   await initVisitRouteMap();
@@ -2025,7 +2034,7 @@ async function renderVisitRoutePage(){
 function renderVisitRouteMapMarkers(){
   if(!visitRouteMap)return;
   visitRouteMarkers.forEach(m=>m.setMap(null));visitRouteMarkers=[];
-  const rows=getVisitRouteShops().filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)));
+  const rows=getVisitRouteShops().filter(s=>hasShopCoordinates(s));
   const bounds=new google.maps.LatLngBounds();
   rows.forEach(s=>{
     const pos={lat:Number(s.lat),lng:Number(s.lng)};
@@ -2047,7 +2056,7 @@ function renderVisitRouteMapMarkers(){
 }
 window.selectAllVisitRouteShops=()=>{
   visitRouteSelected.clear();
-  getVisitRouteShops().filter(s=>Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng))).slice(0,8).forEach(s=>visitRouteSelected.add(s.id));
+  getVisitRouteShops().filter(s=>hasShopCoordinates(s)).slice(0,8).forEach(s=>visitRouteSelected.add(s.id));
   renderVisitRoutePage();
 };
 window.clearVisitRouteSelection=()=>{visitRouteSelected.clear();renderVisitRoutePage()};
@@ -2065,7 +2074,7 @@ function currentRouteOrigin(){
 }
 window.buildVisitRoute=()=>{
   const selected=getVisitRouteShops()
-    .filter(s=>visitRouteSelected.has(s.id)&&Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng)))
+    .filter(s=>visitRouteSelected.has(s.id)&&hasShopCoordinates(s))
     .slice(0,8);
 
   if(!selected.length)return toast('Выберите хотя бы один магазин');
