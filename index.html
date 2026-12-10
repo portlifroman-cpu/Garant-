@@ -686,7 +686,7 @@ tr:hover td{background:#fbfdff}
 
 <div class="modal" id="employeeCardModal"><div class="sheet wide">
   <div class="head"><div><h2 id="ecName">Сотрудник</h2><div id="ecMeta" class="muted"></div></div><button class="close">×</button></div>
-  <div id="ecInfo"></div>
+  <div id="ecSummary"></div>
   <div class="card" style="margin:10px 0">
     <h3 style="margin-top:0">Текущий остаток товара у агента</h3>
     <div id="agentStockTable"></div>
@@ -740,6 +740,7 @@ tr:hover td{background:#fbfdff}
     <button id="uploadDocBtn" class="primary" style="width:100%" onclick="uploadEmployeeDocument()">📎 Прикрепить документ</button>
     <p id="docStatus" class="muted"></p>
   </div>
+  <div id="ecShops"></div>
 </div></div>
 
 
@@ -3685,7 +3686,7 @@ function renderEmployeeShopInfo(emp){
   const assignedShops=shops.filter(s=>s.agent_id===emp.id);
   const openedShops=shops.filter(s=>s.created_by===emp.id||((s.opened_by_name||'').trim().toLowerCase()===(emp.full_name||'').trim().toLowerCase()));
   const bonusSummary=employeeOpeningBonusSummary(openedShops);
-  $('ecInfo').innerHTML=`<div class="grid3">
+  $('ecSummary').innerHTML=`<div class="grid3">
     <div><b>Email</b><p>${esc(emp.email||'—')}</p></div>
     <div><b>Телефон</b><p>${esc(emp.phone||'—')}</p></div>
     <div><b>Дата начала</b><p>${esc(emp.start_date||'—')}</p></div>
@@ -3695,8 +3696,8 @@ function renderEmployeeShopInfo(emp){
     <div><b>Премия получена за магазины</b><p><b style="color:#15803d">${bonusSummary.received}</b></p></div>
     <div><b>Ещё не получил за магазины</b><p><b>${bonusSummary.unpaid}</b></p><p class="muted">${bonusSummary.total} открыл − ${bonusSummary.received} получил = ${bonusSummary.unpaid}</p></div>
     <div><b>Из них доступно к премии</b><p><b>${bonusSummary.eligible}</b></p><p class="muted">Условия ещё не выполнены: ${bonusSummary.waiting}</p></div>
-  </div>
-  <div class="card" style="margin-top:10px">
+  </div>`;
+  $('ecShops').innerHTML=`<div class="card" style="margin-top:10px">
     <h3 style="margin-top:0">Магазины агента</h3>
     ${assignedShops.length?`<div class="tablewrap"><table><thead><tr><th>Магазин</th><th>Город</th><th>Статус</th><th>Передано / условия</th><th>Премия за открытие</th>${isManager()?'<th>Действия</th>':''}</tr></thead><tbody>${assignedShops.map(s=>{
       const shopPlaced=agentStockMovements.filter(m=>m.shop_id===s.id&&m.agent_id===emp.id&&m.movement_type==='shop_placement');
