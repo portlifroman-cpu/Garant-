@@ -237,6 +237,7 @@ tr:hover td{background:#fbfdff}
       <button data-page="electronic-catalog">Электронный каталог</button>
       <button data-page="employees">Команда</button>
       <button data-page="reports">Отчёты</button>
+      <button id="agentAlbaranTab" type="button" class="hidden">Альбаран</button>
       <button id="accountingTab" type="button" class="hidden">Бухгалтерия / склад</button>
       <button id="jointExpensesTab" data-page="joint-expenses" class="hidden">Совместные деньги</button>
       <button id="changePasswordBtn" type="button">Пароль</button>
@@ -893,6 +894,8 @@ function toast(s){$('toast').textContent=s;$('toast').style.display='block';setT
 function openModal(id){$(id).classList.add('open')} function closeModals(){document.querySelectorAll('.modal').forEach(x=>x.classList.remove('open'))}
 document.querySelectorAll('.close').forEach(x=>x.onclick=closeModals);
 function canViewAccounting(){return profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='manager'}
+function canIssueAgentAlbaran(){return user?.id==='eaf58f27-10e3-4f84-8dab-13e77edd5ce0'&&profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='agent'}
+$('agentAlbaranTab').onclick=()=>{if(canIssueAgentAlbaran())location.assign('/accounting.html?tab=albaranes')};
 $('accountingTab').onclick=()=>{if(canViewAccounting())location.assign('/accounting.html')};
 function isManager(){return ['manager','admin','regional_manager'].includes(profile?.role)}
 const PHOTO_BUCKET='Shop-photos';
@@ -1039,6 +1042,7 @@ async function boot(){
      return;
    }
    profile=p.data;
+   $('agentAlbaranTab').classList.toggle('hidden',!canIssueAgentAlbaran());
    $('accountingTab').classList.toggle('hidden',!canViewAccounting());
    $('accountingTab').textContent='Бухгалтерия / склад';
    $('myStockTab').classList.toggle('hidden',isManager());
