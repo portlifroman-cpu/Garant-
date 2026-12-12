@@ -84,6 +84,9 @@ const app=document.getElementById('app');
 const db=createClient(URL,KEY);
 const ROMAN_S_USER_ID='f1ba2c98-124e-4b1e-8fe3-9f5b4aacecbb';
 const isAccountingManager=p=>!!p&&p.active===true&&String(p.status||'active')==='active'&&p.role==='manager';
+const isAgentAlbaran=p=>p?.id==='eaf58f27-10e3-4f84-8dab-13e77edd5ce0'&&p.role==='agent'&&p.active===true&&String(p.status||'active')==='active';
+let agentAlbaran=false;
+const agentAlbaranRequest=(payload={})=>req('/rest/v1/rpc/agent_albaran',{method:'POST',body:JSON.stringify(payload)});
 const isRomanS=()=>user?.id===ROMAN_S_USER_ID;
 const isReadOnlyTab=()=>isRomanS()&&tab!=='albaranes';
 let token='';
@@ -115,6 +118,13 @@ async function boot(){
  try{
    const pr=await req('/rest/v1/profiles?select=id,email,full_name,role,active,status&id=eq.'+encodeURIComponent(user.id)+'&limit=1');
    const p=pr?.[0];
+   agentAlbaran=isAgentAlbaran(p);
+   if(agentAlbaran){
+     app.innerHTML='<div class="wrap"><div class="top"><h1>Альбаран</h1><a class="btn" href="/">← Garant</a></div><button id="agentNewAlbaran" class="btn invoice-btn">+ Новый альбаран</button></div>';
+     document.getElementById('agentNewAlbaran').onclick=()=>openAlbaranForm();
+     openAlbaranForm();
+     return;
+   }
    if(!isAccountingManager(p))return login('Нет доступа к этому разделу. Бухгалтерия доступна только активным менеджерам.');
    const requested=new URLSearchParams(location.search).get('tab');if(requested)tab=requested;
    const cs=await req('/rest/v1/acc_companies?select=*&limit=1');company=cs?.[0];
@@ -376,7 +386,12 @@ async function openAlbaranes(){
 }
 async function openAlbaranForm(editId=null){
  try{
-   const [clients,products,invoices,existing,currentRows,currentItems]=await Promise.all([
+   const options=agentAlbaran?await agentAlbaranRequest():null;
+   const requestId=agentAlbaran?crypto.randomUUID():null;
+   if(options&&!options.shops.length)return alert('За вами пока нет закреплённых магазинов.');
+   const [clients,products,invoices,existing,currentRows,currentItems]=options
+     ? [options.shops.map(s=>({...s,name:[s.name,s.address||s.city].filter(Boolean).join(' — ')})),options.products,[],[],[],[]]
+     : await Promise.all([
      req('/rest/v1/acc_counterparties?select=*&company_id=eq.'+company.id+'&type=in.(customer,both)&order=name'),
      req('/rest/v1/acc_products?select=id,name,flavor,sku,sale_price&company_id=eq.'+company.id+'&active=eq.true&order=flavor'),
      req('/rest/v1/acc_invoices?select=id,number,invoice_date,counterparty_id,subtotal,vat_total,recargo_rate,recargo_total,total&company_id=eq.'+company.id+'&direction=eq.sale&order=invoice_date.desc'),
@@ -385,8 +400,8 @@ async function openAlbaranForm(editId=null){
      editId?req('/rest/v1/acc_albaran_items?select=*&albaran_id=eq.'+editId+'&order=id.asc'):Promise.resolve([])
    ]);
    const current=currentRows[0]||null;
-   const today=current?.albaran_date||new Date().toISOString().slice(0,10);
-   const number=current?.number||nextAlbaranNumber(today,existing);
+   const today=current?.albaran_date||(agentAlbaran?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date()):new Date().toISOString().slice(0,10));
+   const number=agentAlbaran?'Присваивается при сохранении':current?.number||nextAlbaranNumber(today,existing);
    const m=document.createElement('div');m.className='inv-modal';
    m.innerHTML='<div class="inv-panel"><div class="top"><div><h2 style="margin:0">'+(editId?'Редактировать Albarán':'Новый Albarán')+'</h2><div class="muted">Дата и номер Albarán не зависят от Factura</div></div><button id="albFormClose" class="btn">×</button></div>'+
    '<div class="inv-grid"><div class="field"><label>Дата Albarán</label><input id="albDate" type="date" value="'+today+'"></div><div class="field"><label>№ Albarán</label><input id="albNumber" value="'+esc(number)+'" '+(editId?'':'readonly')+'></div>'+
@@ -400,6 +415,13 @@ async function openAlbaranForm(editId=null){
    '<div class="field"><label>Комментарий</label><input id="albNotes" value="'+esc(current?.notes||'')+'"></div>'+
    '<div class="invoice-actions" style="justify-content:flex-end;margin-top:16px"><button id="saveAlb" class="btn invoice-btn">Сохранить Albarán</button></div></div>';
    document.body.appendChild(m);
+   if(agentAlbaran){
+     m.querySelector('#albNewClient').style.display='none';
+     m.querySelector('#albInvoice').closest('.field').style.display='none';
+     m.querySelector('#loadFactItems').parentElement.style.display='none';
+     m.querySelector('#albClient').closest('.field').querySelector('label').textContent='Магазин';
+     m.querySelector('#albClient option').textContent='Выберите магазин';
+   }
    if(current){m.querySelector('#albClient').value=current.counterparty_id;m.querySelector('#albInvoice').value=current.invoice_id||''}
    const lines=m.querySelector('#albLines');
 
@@ -448,7 +470,7 @@ async function openAlbaranForm(editId=null){
      recalc();
    };
    m.querySelector('#albVat').oninput=recalc;m.querySelector('#albRec').oninput=recalc;
-   m.querySelector('#albDate').onchange=()=>{if(!editId)m.querySelector('#albNumber').value=nextAlbaranNumber(m.querySelector('#albDate').value,existing)};
+   m.querySelector('#albDate').onchange=()=>{if(!editId&&!agentAlbaran)m.querySelector('#albNumber').value=nextAlbaranNumber(m.querySelector('#albDate').value,existing)};
    m.querySelector('#albInvoice').onchange=()=>{
      const inv=invoices.find(x=>x.id===m.querySelector('#albInvoice').value);
      if(inv)m.querySelector('#albClient').value=inv.counterparty_id;
@@ -477,6 +499,21 @@ async function openAlbaranForm(editId=null){
      });
      if(!items.length)return alert('Добавьте хотя бы одну позицию.');
      if(!m.querySelector('#albClient').value)return alert('Выберите клиента или создайте нового.');
+     if(agentAlbaran){
+       const save=m.querySelector('#saveAlb');
+       save.disabled=true;
+       try{
+         const saved=await agentAlbaranRequest({
+           p_shop:m.querySelector('#albClient').value,p_request:requestId,p_date:m.querySelector('#albDate').value,
+           p_vat:totals.vr,p_recargo:totals.rr,p_notes:m.querySelector('#albNotes').value,
+           p_items:items.map(({product_id,quantity,unit_price})=>({product_id,quantity,unit_price}))
+         });
+         m.remove();
+         await openSavedAlbaran(saved.document.id,saved);
+       }catch(e){alert('Не удалось сохранить Albarán: '+e.message)}
+       finally{save.disabled=false}
+       return;
+     }
      const payload={company_id:company.id,counterparty_id:m.querySelector('#albClient').value,invoice_id:m.querySelector('#albInvoice').value||null,number:m.querySelector('#albNumber').value.trim(),albaran_date:m.querySelector('#albDate').value,status:'issued',notes:m.querySelector('#albNotes').value.trim()||null,subtotal:totals.sub,vat_rate:totals.vr,vat_total:totals.iva,recargo_rate:totals.rr,recargo_total:totals.rec,total:totals.total,created_by:user.id};
      try{
        let id=editId;
@@ -501,16 +538,16 @@ function documentHeader(title,date,number,numberLabel){
  '<div class="invoice-box"><div><span>Fecha</span><b>'+esc(date)+'</b></div><div><span>'+numberLabel+'</span><b>'+esc(number||'')+'</b></div></div></div></div>';
 }
 
-async function openSavedAlbaran(id){
+async function openSavedAlbaran(id,saved=null){
  try{
-   const [a,items,clients,invs]=await Promise.all([
+   const [a,items,clients,invs]=saved?[[saved.document],saved.items,[saved.client],[]]:await Promise.all([
      req('/rest/v1/acc_albaranes?select=*&id=eq.'+id+'&limit=1'),
      req('/rest/v1/acc_albaran_items?select=*&albaran_id=eq.'+id+'&order=id.asc'),
      req('/rest/v1/acc_counterparties?select=id,name,address,city,postal_code,country_code,tax_id,email,phone&company_id=eq.'+company.id),
      req('/rest/v1/acc_invoices?select=id,number&company_id=eq.'+company.id)
    ]);
    const x=a[0];if(!x)return alert('Albarán не найден.');
-   const cl=clients.find(c=>c.id===x.counterparty_id)||{},inv=invs.find(i=>i.id===x.invoice_id);
+   const cl=saved?.client||clients.find(c=>c.id===x.counterparty_id)||{},inv=invs.find(i=>i.id===x.invoice_id);
    const m=document.createElement('div');m.className='inv-modal';
    m.innerHTML='<div class="inv-panel"><div class="top"><div><h2 style="margin:0">ALBARÁN</h2><div class="muted">'+esc(x.number)+'</div></div><div class="invoice-actions"><button id="albDownload" class="btn invoice-btn">Скачать PDF</button><button id="albPrint" class="btn">Печать</button><button id="albViewClose" class="btn">×</button></div></div>'+
    '<div id="albPaper" class="invoice-paper document-albaran">'+documentHeader('ALBARÁN DE ENTREGA',formatDateDMY(x.albaran_date),x.number,'Nº Albarán')+
