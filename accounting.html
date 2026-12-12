@@ -420,7 +420,23 @@ async function openAlbaranForm(editId=null){
      m.querySelector('#albInvoice').closest('.field').style.display='none';
      m.querySelector('#loadFactItems').parentElement.style.display='none';
      m.querySelector('#albClient').closest('.field').querySelector('label').textContent='Магазин';
-     m.querySelector('#albClient option').textContent='Выберите магазин';
+     const shopSelect=m.querySelector('#albClient');
+     const placeholder=shopSelect.options[0];
+     placeholder.textContent='Выберите магазин';
+     const shopOptions=Array.from(shopSelect.options).slice(1);
+     const shopSearch=document.createElement('input');
+     shopSearch.type='search';
+     shopSearch.placeholder='Название или адрес магазина';
+     shopSearch.setAttribute('aria-label','Поиск магазина');
+     shopSelect.parentElement.before(shopSearch);
+     shopSearch.oninput=()=>{
+       const query=shopSearch.value.trim().toLocaleLowerCase('ru');
+       const selected=shopSelect.value;
+       const matches=shopOptions.filter(option=>option.value===selected||option.textContent.toLocaleLowerCase('ru').includes(query));
+       placeholder.textContent=matches.length?'Выберите магазин':'Магазины не найдены';
+       shopSelect.replaceChildren(placeholder,...matches);
+       shopSelect.value=selected;
+     };
    }
    if(current){m.querySelector('#albClient').value=current.counterparty_id;m.querySelector('#albInvoice').value=current.invoice_id||''}
    const lines=m.querySelector('#albLines');
