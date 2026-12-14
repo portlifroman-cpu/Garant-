@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мои альбараны · GARANT</title>
+<meta name="theme-color" content="#f5f7fb">
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#111827;background:#f5f7fb}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1050px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+.login{max-width:430px;margin:9vh auto}.brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}.main-brand-logo{width:250px;max-width:48vw;height:auto;display:block}.invoice-brand-logo{width:220px;max-width:36vw;height:auto;display:block;object-fit:contain;image-rendering:auto}.logo{width:48px;height:48px;border-radius:14px;background:#111827;color:#fff;display:grid;place-items:center;font-weight:800}
+h1{font-size:22px;margin:0}.muted{font-size:13px;color:#6b7280}.field{display:grid;gap:6px;margin:12px 0}.field input{width:100%;padding:13px;border:1px solid #d1d5db;border-radius:12px;font-size:16px}
+.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;background:#e9edf4;cursor:pointer}.primary{background:#111827;color:#fff}.full{width:100%;margin-top:8px}
+.notice{margin:12px 0;padding:11px 12px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.nav{display:flex;gap:8px;overflow:auto;margin:16px 0}.nav button{white-space:nowrap}.active{background:#111827!important;color:#fff!important}
+.invoice-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.invoice-btn{background:#0a5c73;color:#fff}.danger-btn{background:#fee2e2;color:#991b1b}.danger-btn:hover{background:#fecaca}.status-ok{display:inline-block;padding:4px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}.status-wait{display:inline-block;padding:4px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700}.staff-actions{display:flex;gap:6px;flex-wrap:wrap}.staff-role{padding:8px;border:1px solid #d1d5db;border-radius:10px;background:#fff}
+.inv-modal{position:fixed;inset:0;background:rgba(0,0,0,.42);display:grid;place-items:center;padding:12px;z-index:10000}.inv-panel{width:min(980px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:18px;padding:18px}.inv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.inv-line{display:grid;grid-template-columns:2fr .65fr .8fr 42px;gap:8px;align-items:end;margin:8px 0}.inv-line select,.inv-line input,.inv-panel select,.inv-panel input{width:100%;padding:10px;border:1px solid #cfd8df;border-radius:10px;background:#fff}.inv-summary{margin-left:auto;width:min(360px,100%);display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding-top:12px}.inv-summary .grand{font-weight:800;font-size:18px}.invoice-paper{background:#fff;color:#111;font-family:Arial,sans-serif;max-width:850px;margin:0 auto;padding:26px}.invoice-head{display:grid;grid-template-columns:1.4fr .8fr;gap:26px;align-items:start}.invoice-title{color:#0a5c73;font-size:22px;font-weight:800;border-bottom:4px solid #0a5c73;padding-bottom:6px;margin:18px 0}.invoice-client-label,.invoice-pay-label{display:inline-block;color:#0a5c73;font-weight:700;border-bottom:3px solid #0a5c73;padding:0 26px 4px 2px}.invoice-box{border:1px solid #333}.invoice-box div{display:flex;justify-content:space-between;gap:16px;padding:5px 8px;border-bottom:1px solid #aaa}.invoice-box div:last-child{border-bottom:0}.invoice-table{width:100%;border-collapse:collapse;margin-top:14px;border:2px solid #222}.invoice-table th,.invoice-table td{border-right:1px solid #222;padding:7px 5px}.invoice-table th{color:#0a5c73;border-bottom:2px solid #222}.invoice-table th:last-child,.invoice-table td:last-child{border-right:0}.invoice-table .amount{text-align:right}.invoice-total-box{margin-left:auto;width:310px;border-collapse:collapse}.invoice-total-box td{padding:5px 8px;border-bottom:1px solid #222}.invoice-total-box td:last-child{text-align:right;background:#f1eff8;border-left:1px solid #222}.invoice-footer{display:flex;justify-content:space-between;gap:24px;border-bottom:4px solid #0a5c73;padding-bottom:16px;margin-top:8px}.invoice-sign{text-align:right;margin-top:34px;font-style:italic}
+@media(max-width:760px){.inv-grid{grid-template-columns:1fr}.expense-grid{grid-template-columns:1fr}.expense-supplier-row{grid-template-columns:1fr}.expense-supplier-row .btn{width:100%}.expense-modal .inv-panel{width:min(96vw,720px);padding:18px}.inv-line{grid-template-columns:1fr .7fr .8fr 42px}.invoice-head{grid-template-columns:1fr}.invoice-paper{padding:14px;font-size:12px}}
+/* The iPhone's expanded browser bars and keyboard can cover the bottom of 100vh. */
+.agent-alb-modal{
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  height:100%;height:100dvh;bottom:auto;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))
+}
+.agent-alb-modal .inv-panel{
+  display:flex;flex-direction:column;min-width:0;min-height:0;
+  max-height:100%;height:min(100%,960px);overflow:hidden;padding:0
+}
+.agent-alb-fields,.agent-alb-sheet{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:16px}
+.agent-alb-modal .inv-grid,.agent-alb-modal .field,.agent-alb-modal .field>*,.agent-alb-modal input,.agent-alb-modal select{min-width:0;max-width:100%}
+.agent-alb-modal .inv-grid{gap:0 12px}
+.agent-alb-modal .field{grid-template-columns:minmax(0,1fr)}
+.agent-alb-modal select{contain:paint;text-overflow:ellipsis}
+.agent-alb-fields{overflow-x:hidden}
+.agent-alb-modal input,.agent-alb-modal select{font-size:16px;min-height:44px;box-sizing:border-box}
+.agent-alb-modal .btn,.folder .btn{min-height:44px;touch-action:manipulation;font-size:15px}
+.agent-alb-bar{flex:none;padding:10px 14px;background:white;border-top:1px solid #dfe5ea}
+.agent-alb-bar .invoice-actions{gap:6px}
+.agent-alb-bar .invoice-actions .btn{flex:1;text-align:center;padding:11px 6px;text-decoration:none}
+.agent-alb-bar [role=alert]:not(:empty),#agentFormError:not(:empty){margin:0 0 8px;color:#982525;font-size:14px;max-height:18vh;overflow:auto;overflow-wrap:anywhere}
+.agent-alb-bar [role=status]{font-size:14px;color:#385663;line-height:1.35;margin-bottom:8px}
+.agent-alb-bar #saveAlb{width:100%;font-size:16px}
+.agent-alb-modal .btn:disabled{opacity:.7}
+.agent-alb-head{flex:none;padding:10px 14px;border-bottom:1px solid #dfe5ea;color:#075b50}
+.agent-alb-sheet{padding:0}
+.agent-alb-sheet .invoice-table{table-layout:fixed}
+.agent-alb-sheet .invoice-table th:first-child{width:38%}
+.agent-alb-sheet .invoice-table th:nth-child(2){width:17%}
+.agent-alb-sheet .invoice-table :is(td,th){padding:6px 3px}
+.agent-alb-sheet .invoice-title,.agent-alb-sheet .invoice-box,.agent-alb-sheet .invoice-total-box{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .agent-alb-modal .inv-grid{grid-template-columns:minmax(0,1fr)}
+  .agent-alb-modal .inv-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;padding:12px 0;border-top:1px solid #dfe5ea}
+  .agent-alb-modal .inv-line .field{margin:0}
+  .agent-alb-modal .inv-line .field:first-child{grid-column:1/-1}
+  .agent-alb-modal .inv-line label{font-size:14px}
+  .agent-alb-sheet .invoice-table{font-size:11px}
+  .agent-alb-sheet .invoice-table th:nth-child(2){width:20%}
+  .agent-alb-sheet .invoice-table th:first-child{width:33%}
+}
+@media print{
+  html:has(body.agent-alb-printing){background:white}
+  body.agent-alb-printing> :not(.agent-alb-preview),.agent-alb-preview .agent-alb-head,.agent-alb-preview .agent-alb-bar{display:none!important}
+  body.agent-alb-printing,.agent-alb-preview,.agent-alb-preview .inv-panel,.agent-alb-preview .agent-alb-sheet{
+    position:static!important;display:block!important;overflow:visible!important;
+    width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;
+    margin:0!important;padding:0!important;border-radius:0!important;background:white!important
+  }
+  .agent-alb-preview .invoice-paper{padding:0;font:12px/1.3 Arial,sans-serif}
+  .agent-alb-preview .invoice-table{font-size:12px}
+  .agent-alb-preview tr,.agent-alb-preview .invoice-total-box,.agent-alb-preview .invoice-footer,.agent-alb-preview .nicotine-tax-note{break-inside:avoid}
+}
+.folder{max-width:740px;padding:12px 16px 48px;color:#142f46}
+.folder .back{display:inline-flex;align-items:center;text-decoration:none;color:#0a5c73;min-height:44px;font-size:15px;font-weight:700}
+.folder h1{margin:14px 0 18px;font-size:26px;letter-spacing:-.6px}
+.folder #agentNewAlbaran,.folder #filter{width:100%;min-height:48px;font-size:16px}
+.folder #filter{background:white;border:1px solid #d5dee7;border-radius:12px;margin:12px 0 0;padding:10px 12px}
+.folder #summary{margin:16px 0 10px;color:#526677;font-size:14px}
+.folder .muted{color:#526677;font-size:14px}
+.folder #notes{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.folder article{overflow-wrap:anywhere;padding:16px}
+.folder article h2{margin:12px 0 4px;font-size:19px}
+.folder .note-code{color:#0a5c73;font-weight:700}
+.folder address{line-height:1.45;font-style:normal;color:#40576a;font-size:15px;margin-bottom:12px}
+.folder .note-bottom{padding-top:12px;border-top:1px solid #e6edf2;flex-wrap:wrap}
+.folder .invoice-actions{gap:6px;flex:1}
+.folder .invoice-actions button{flex:1;white-space:nowrap;padding:10px 12px}
+.folder .btn,.agent-alb-modal .btn{color:#153449}
+.folder .invoice-btn,.agent-alb-modal .invoice-btn{color:white}
+.agent-alb-head{flex-wrap:wrap;gap:6px}
+.agent-alb-head .invoice-actions{gap:6px}
+.agent-alb-head .btn{padding:10px;min-width:44px}
+.agent-alb-head .muted{margin-top:4px}
+.address-edit .inv-panel{max-width:520px;height:auto}
+.address-edit h2{font-size:20px;margin:0 0 10px}
+.address-edit .agent-alb-fields{flex:0 1 auto;overflow-wrap:anywhere}
+.address-edit textarea{resize:vertical;width:100%;font-family:inherit;font-size:16px;line-height:1.4;padding:12px;border-radius:12px;border:1px solid #b1c2cf;color:#142f46}
+.address-edit .muted{color:#526677;line-height:1.4;font-size:14px}
+.address-edit .field{margin:16px 0 10px}
+.address-edit .agent-alb-bar .invoice-btn{flex:1.5}
+body:has(.inv-modal){overflow:hidden}
+</style>
+<style id="document-style">
+.invoice-paper .invoice-table th,.invoice-paper .invoice-table td { overflow-wrap:anywhere }
+.invoice-paper .invoice-total-box { max-width:100% }
+.invoice-paper { color:#182630; line-height:1.4 }
+.invoice-paper .document-header { display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:14px;border-bottom:2px solid #15576b }
+.document-header .invoice-brand-logo { width:145px;max-width:100%;height:auto;margin-bottom:7px }
+.document-company { overflow-wrap:anywhere }
+.document-heading { text-align:right }
+.invoice-paper .document-heading .invoice-title { margin:4px 0 12px;border:0;padding:0;color:#15576b;font-size:clamp(16px,3vw,25px);line-height:1.15;overflow-wrap:anywhere }
+.document-heading .invoice-box { text-align:left;width:100%;background:#f4f7f8 }
+.document-heading .invoice-box div { gap:8px;flex-wrap:wrap }
+.invoice-paper .document-client { margin-top:16px;overflow-wrap:anywhere }
+.invoice-paper .invoice-table { border-collapse:collapse }
+.invoice-paper .invoice-table th { background:#eaf2f4;color:#15576b }
+.invoice-paper .invoice-table td { border-bottom:1px solid #d9e2e5 }
+.invoice-paper .invoice-total-box tr:last-child td { background:#eaf2f4;color:#15576b }
+.pdf-paper .document-heading .invoice-title { font-size:24px!important;margin:4px 0 12px!important;padding:0!important }
+.pdf-paper.document-albaran .invoice-table th:nth-child(1) { width:48%!important }
+.pdf-paper.document-albaran .invoice-table th:nth-child(2) { width:12%!important }
+.pdf-paper.document-albaran .invoice-table th:nth-child(3),
+.pdf-paper.document-albaran .invoice-table th:nth-child(4) { width:20%!important }
+@media screen and (max-width:520px) { .invoice-paper .document-header { gap:12px } }
+</style></head>
+<body>
+<main id="app" class="folder wrap">
+  <header class="top">
+    <a class="back" href="/">← GARANT</a>
+    <button id="refresh" class="btn" type="button" hidden>Обновить</button>
+  </header>
+  <h1>Мои альбараны</h1>
+  <div id="agentFormError" role="alert"></div>
+  <div id="tools" hidden>
+    <button type="button" id="agentNewAlbaran" class="btn invoice-btn">+ Новый альбаран</button>
+    <input id="filter" type="search" aria-label="Поиск по номеру, магазину или адресу" placeholder="Номер, магазин или адрес" autocomplete="off">
+  </div>
+  <div id="summary" class="muted" role="status">Загружаем документы…</div>
+  <div id="notes"></div>
+</main>
+<script type="module">
+import {isAgentAlbaran,money,esc,formatDateDMY,albaranModal,buildDocumentPdf} from './garant-documents.js';
+let createClient;
+try{({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm'))}
+catch{({createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.0'))}
+(function(){
+const URL='https://bxibrptyonhxcdnizacp.supabase.co';
+const KEY='sb_publishable_0bGaJhD7GxVh_UqaPAUFmA_PhR3ISMP';
+const app=document.getElementById('app');
+const db=createClient(URL,KEY);
+async function req(path,opt={}){
+ const {data,error}=await db.auth.getSession();
+ if(error)throw error;
+ const token=data.session?.access_token;
+ if(!token)throw new Error('Войдите в GARANT заново.');
+ const headers=Object.assign({'apikey':KEY,'Content-Type':'application/json'},opt.headers||{});
+ headers.Authorization='Bearer '+token;
+ const r=await fetch(URL+path,Object.assign({},opt,{headers}));
+ const text=await r.text(); let result=null; try{result=text?JSON.parse(text):null}catch{result=text}
+ if(!r.ok) throw new Error((result&&result.msg)||(result&&result.message)||(result&&result.error_description)||('HTTP '+r.status));
+ return result;
+}
+async function agentAlbaranRequest(payload={},method='agent_albaran'){
+ const controller=new AbortController();
+ let timer;
+ try{
+   // Include the session lookup in the timeout when the phone resumes from sleep.
+   const timeout=new Promise((_,reject)=>{
+     timer=setTimeout(()=>{
+       reject(new Error('Сервер не ответил. Проверьте интернет и повторите в этой же форме.'));
+       controller.abort();
+     },25000);
+   });
+   return await Promise.race([timeout,req('/rest/v1/rpc/'+method,{
+     method:'POST',body:JSON.stringify(payload),signal:controller.signal
+   })]);
+ }finally{clearTimeout(timer)}
+}
+function fitAgentModal(modal){
+ modal.classList.add('agent-alb-modal');
+ const viewport=window.visualViewport;
+ if(!viewport)return ()=>modal.remove();
+ const resize=()=>{
+   if(viewport.scale!==1)return;
+   modal.style.top=viewport.offsetTop+'px';
+   modal.style.height=viewport.height+'px';
+ };
+ resize();
+ viewport.addEventListener('resize',resize);
+ viewport.addEventListener('scroll',resize);
+ return ()=>{
+   viewport.removeEventListener('resize',resize);
+   viewport.removeEventListener('scroll',resize);
+   modal.remove();
+ };
+}
+const byId=id=>document.getElementById(id);
+const errorBox=byId('agentFormError'),summary=byId('summary'),filter=byId('filter');
+const list=byId('notes'),refresh=byId('refresh'),create=byId('agentNewAlbaran');
+const folderRequest=(payload={})=>agentAlbaranRequest(payload,'agent_delivery_notes');
+const canEdit=doc=>['issued','draft'].includes(doc.status);
+const noteAddress=doc=>doc.delivery_address?.trim()||doc.address||'';
+let notes=[],loading=0,opening=false;
+async function boot(){
+ try{
+   const {data,error}=await db.auth.getUser();
+   if(error||!data?.user)throw new Error('Войдите в GARANT и снова откройте «Мои альбараны».');
+   const [profile]=await req('/rest/v1/profiles?select=id,role,active,status&id=eq.'+encodeURIComponent(data.user.id)+'&limit=1');
+   if(!isAgentAlbaran(profile))throw new Error('Эта папка недоступна для вашей учётной записи.');
+   byId('tools').hidden=false;
+   refresh.hidden=false;
+   refresh.onclick=loadNotes;
+   filter.oninput=renderNotes;
+   create.onclick=async()=>{
+     if(opening||create.disabled)return;
+     errorBox.textContent='';
+     create.disabled=true;create.textContent='Загружаем магазины…';
+     try{await openAlbaranForm()}
+     finally{create.disabled=false;create.textContent='+ Новый альбаран'}
+   };
+   window.addEventListener('pageshow',event=>{if(event.persisted)loadNotes()});
+   db.auth.onAuthStateChange((event,session)=>{
+     if(event==='SIGNED_OUT'||(session&&session.user.id!==data.user.id))location.replace('/');
+   });
+   await loadNotes();
+ }catch(e){summary.textContent='';errorBox.textContent=e.message}
+}
+
+async function loadNotes(){
+ const request=++loading;
+ errorBox.textContent='';
+ refresh.disabled=true;
+ summary.textContent='Загружаем документы…';
+ try{
+   const rows=await folderRequest();
+   if(request!==loading)return;
+   if(!Array.isArray(rows))throw new Error('Повторите загрузку.');
+   notes=rows;renderNotes();
+ }catch(e){
+   if(request!==loading)return;
+   notes=[];list.replaceChildren();summary.textContent='';
+   errorBox.textContent='Не удалось загрузить альбараны. '+e.message;
+ }finally{if(request===loading)refresh.disabled=false}
+}
+function renderNotes(){
+ const q=filter.value.trim().toLocaleLowerCase('ru');
+ const matches=notes.filter(x=>[x.name,x.number,noteAddress(x),formatDateDMY(x.albaran_date)].join(' ').toLocaleLowerCase('ru').includes(q));
+ summary.textContent=!notes.length?'Здесь появятся ваши сохранённые альбараны.':
+   !matches.length?'Ничего не найдено. Проверьте номер или название магазина.':
+   q?'Найдено '+matches.length+' из '+notes.length:'Всего документов — '+notes.length;
+ const fragment=document.createDocumentFragment();
+ for(const x of matches){
+   const card=document.createElement('article');
+   card.className='card';
+   card.innerHTML='<div class="top"><span class="note-code">'+esc(x.number)+'</span><span class="muted">'+esc(formatDateDMY(x.albaran_date))+'</span></div>'+
+     '<h2>'+esc(x.name||'Магазин')+'</h2><address>'+esc(noteAddress(x)||'Адрес не указан')+'</address>'+
+     (x.status==='cancelled'?'<p class="muted">Аннулирован</p>':'')+
+     '<div class="top note-bottom"><strong>'+esc(money(x.total))+'</strong><div class="invoice-actions">'+
+     '<button type="button" class="btn open">Открыть</button>'+
+     (canEdit(x)?'<button type="button" class="btn invoice-btn edit">Изменить</button>':'')+'</div></div>';
+   const view=card.querySelector('.open'),edit=card.querySelector('.edit');
+   view.onclick=async()=>{
+     if(opening||create.disabled)return;
+     opening=true;view.disabled=true;view.textContent='Загрузка…';errorBox.textContent='';
+     try{
+       const saved=await folderRequest({p_id:x.id});
+       if(saved?.document?.id!==x.id)throw new Error('Обновите список.');
+       showAgentReceipt(saved);
+     }catch(e){errorBox.textContent='Не удалось открыть документ. '+e.message;errorBox.scrollIntoView({block:'center'})}
+     finally{view.disabled=false;view.textContent='Открыть';opening=false}
+   };
+   if(edit)edit.onclick=()=>{if(!opening&&!create.disabled)editAddress(x)};
+   fragment.append(card);
+ }
+ list.replaceChildren(fragment);
+}
+function afterSave(saved,title){
+ filter.value='';
+ loadNotes();
+ try{showAgentReceipt(saved,title)}
+ catch(e){errorBox.textContent='Документ сохранён. Откройте его по номеру '+saved.document.number+'.'}
+}
+
+function editAddress(x,previewClose=null){
+ const modal=document.createElement('div');
+ modal.className='inv-modal address-edit';
+ modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+ modal.setAttribute('aria-labelledby','addressHeading');
+ modal.innerHTML='<div class="inv-panel"><div class="agent-alb-fields">'+
+   '<h2 id="addressHeading">Изменить адрес</h2><div class="muted">'+esc(x.number)+' · '+esc(formatDateDMY(x.albaran_date))+'</div>'+
+   '<strong>'+esc(x.name)+'</strong><div class="field"><label for="deliveryAddress">Адрес доставки и номер дома</label>'+
+   '<textarea id="deliveryAddress" rows="3" maxlength="500" spellcheck="false" autocomplete="off"></textarea></div>'+
+   '<div class="muted">Адрес изменится только в этом альбаране и его PDF. Карточка магазина останется прежней.</div></div>'+
+   '<div class="agent-alb-bar"><div role="alert"></div><div class="invoice-actions">'+
+   '<button type="button" class="btn cancel">Отмена</button><button type="button" class="btn invoice-btn save">Сохранить</button></div></div></div>';
+ const preview=previewClose?.closest('.inv-modal'),behind=preview||app;
+ const focus=document.activeElement;
+ behind.inert=true;
+ document.body.append(modal);
+ const remove=fitAgentModal(modal);
+ const input=modal.querySelector('textarea'),save=modal.querySelector('.save'),cancel=modal.querySelector('.cancel'),msg=modal.querySelector('[role=alert]');
+ input.value=noteAddress(x);
+ const dismiss=()=>{remove();behind.inert=false;focus?.focus({preventScroll:true})};
+ cancel.onclick=()=>{if(!save.disabled)dismiss()};
+ modal.onkeydown=e=>{if(e.key==='Escape')cancel.click()};
+ input.focus();
+ save.onclick=async()=>{
+   if(save.disabled)return;
+   const address=input.value.replace(/[\r\n\t]+/g,' ').trim();
+   if(!address){msg.textContent='Укажите адрес и номер дома.';input.focus();return}
+   if(address.length>500){msg.textContent='Сократите адрес до 500 символов.';return}
+   save.disabled=cancel.disabled=input.disabled=true;
+   save.textContent='Сохраняем…';msg.textContent='';
+   let saved;
+   try{
+     saved=await folderRequest({p_id:x.id,p_address:address,p_previous:x.delivery_address??null});
+     if(saved?.document?.id!==x.id||saved.document.delivery_address!==address)
+       throw new Error('Сервер не подтвердил новый адрес.');
+   }catch(e){
+     save.disabled=cancel.disabled=input.disabled=false;
+     save.textContent='Сохранить';msg.textContent=e.message;
+     return;
+   }
+   dismiss();
+   previewClose?.click();
+   afterSave(saved,'Адрес сохранён');
+ };
+}
+
+async function openAlbaranForm(){
+ let closeForm;
+ try{
+   const options=await agentAlbaranRequest();
+   const requestId=crypto.randomUUID();
+   if(!options?.shops?.length)throw new Error('За вами пока нет закреплённых магазинов.');
+   if(!options.products?.length)throw new Error('Нет доступных товаров.');
+   const clients=options.shops.map(s=>({...s,name:[s.name,s.address||s.city].filter(Boolean).join(' — ')}));
+   const products=options.products;
+   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+   const m=document.createElement('div');m.className='inv-modal';
+   m.innerHTML='<div class="inv-panel"><div class="top"><div><h2 style="margin:0">Новый альбаран</h2><div class="muted">Номер появится после сохранения</div></div><button id="albFormClose" aria-label="Закрыть" class="btn">×</button></div>'+
+   '<div class="inv-grid"><div class="field"><label for="albDate">Дата</label><input id="albDate" type="date" value="'+today+'"></div>'+
+   '<div class="field"><label for="albClient">Магазин</label><div><select id="albClient"><option value="">Выберите магазин</option>'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></div></div>'+
+   '<div class="field"><label for="albVat">IVA</label><input id="albVat" type="number" step="0.1" value="21"></div>'+
+   '<div class="field"><label for="albRec">Recargo</label><input id="albRec" type="number" step="0.1" value="0"></div></div>'+
+   '<div><b>Mercancía</b><div class="invoice-actions" style="padding:10px 0 4px"><div class="field" style="margin:0;max-width:150px"><label>Количество для всех</label><input id="albApplyQty" type="number" min="1" step="1" placeholder="Напр. 5"></div><div class="field" style="margin:0;max-width:150px"><label>Цена для всех</label><input id="albApplyPrice" type="number" min="0" step="0.01" placeholder="Напр. 3.00"></div><button id="albApplyAll" class="btn invoice-btn" style="align-self:end">Применить ко всем</button></div><div id="albLines"></div><div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #d1d5db"><b>Всего банок</b><b id="albQuantity">0</b></div><button id="addAlbLine" class="btn">+ Добавить позицию</button></div>'+
+   '<div class="inv-summary"><span>Subtotal</span><b id="albSub">0,00 €</b><span>IVA</span><b id="albVatTotal">0,00 €</b><span>Recargo</span><b id="albRecTotal">0,00 €</b><span class="grand">TOTAL</span><b class="grand" id="albTotal">0,00 €</b></div>'+
+   '<div class="field"><label for="albNotes">Комментарий</label><input id="albNotes" maxlength="2000"></div>'+
+   '<div class="agent-alb-bar"><button type="button" id="saveAlb" class="btn invoice-btn">Создать альбаран</button></div></div>';
+   document.body.appendChild(m);
+   closeForm=fitAgentModal(m);
+   const save=m.querySelector('#saveAlb');
+   const errorBox=document.createElement('div');
+   const fields=document.createElement('div');
+   {
+     const panel=m.querySelector('.inv-panel'),bar=save.parentElement;
+     fields.className='agent-alb-fields';
+     while(panel.firstChild!==bar)fields.appendChild(panel.firstChild);
+     panel.prepend(fields);
+     errorBox.setAttribute('role','alert');bar.prepend(errorBox);
+     fields.querySelector('#albApplyQty').inputMode='numeric';
+     fields.querySelector('#albApplyPrice').inputMode='decimal';
+     const shopSelect=m.querySelector('#albClient');
+     const placeholder=shopSelect.options[0];
+     placeholder.textContent='Выберите магазин';
+     const shopOptions=Array.from(shopSelect.options).slice(1);
+     const shopSearch=document.createElement('input');
+     shopSearch.type='search';
+     shopSearch.placeholder='Название или адрес магазина';
+     shopSearch.setAttribute('aria-label','Поиск магазина');
+     shopSelect.parentElement.before(shopSearch);
+     shopSearch.oninput=()=>{
+       const query=shopSearch.value.trim().toLocaleLowerCase('ru');
+       const selected=shopSelect.value;
+       const matches=shopOptions.filter(option=>option.value===selected||option.textContent.toLocaleLowerCase('ru').includes(query));
+       placeholder.textContent=matches.length?'Выберите магазин':'Магазины не найдены';
+       shopSelect.replaceChildren(placeholder,...matches);
+       shopSelect.value=selected;
+     };
+   }
+   const lines=m.querySelector('#albLines');
+
+   function recalc(){
+     const vr=Number(m.querySelector('#albVat').value||0), rr=Number(m.querySelector('#albRec').value||0);
+     let sub=0,quantity=0,vatCents=0;
+     m.querySelectorAll('.inv-line').forEach(r=>{
+       const q=Number(r.querySelector('.aq').value||0),price=Number(r.querySelector('.aprice').value||0);
+       quantity+=q;
+       const cents=q*Math.round(price*100);
+       sub+=cents/100;
+       // agent_albaran rounds IVA separately on each line.
+       vatCents+=Math.round(cents*Math.round(vr*100)/10000);
+     });
+     m.querySelector('#albQuantity').textContent=quantity.toLocaleString('ru-RU');
+     const iva=vatCents/100;
+     const rec=Math.round(Math.round(sub*100)*Math.round(rr*100)/10000)/100;
+     const total=sub+iva+rec;
+     m.querySelector('#albSub').textContent=money(sub);
+     m.querySelector('#albVatTotal').textContent=money(iva);
+     m.querySelector('#albRecTotal').textContent=money(rec);
+     m.querySelector('#albTotal').textContent=money(total);
+     return {sub,vr,rr,iva,rec,total};
+   }
+   function addLine(){
+     const r=document.createElement('div');r.className='inv-line';
+     r.innerHTML='<div class="field"><label>Товар</label><select class="ap">'+products.map(p=>'<option value="'+p.id+'" data-price="'+Number(p.sale_price||0)+'">'+esc((p.flavor||p.name)+(p.sku?' — '+p.sku:''))+'</option>').join('')+'</select></div>'+
+       '<div class="field"><label>Cantidad</label><input class="aq" type="number" min="0.001" step="1" value="1"></div>'+
+       '<div class="field"><label>Precio</label><input class="aprice" type="number" min="0" step="0.01" value="0.00"></div>'+
+       '<button class="btn ar">×</button>';
+     lines.appendChild(r);
+     const qty=r.querySelector('.aq');qty.min='1';qty.inputMode='numeric';
+     r.querySelector('.aprice').inputMode='decimal';
+     r.querySelector('.ar').setAttribute('aria-label','Убрать позицию');
+     const sel=r.querySelector('.ap');
+     const setPrice=()=>{r.querySelector('.aprice').value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2)};
+     setPrice();
+     sel.onchange=()=>{setPrice();recalc()};
+     r.querySelector('.aq').oninput=recalc;r.querySelector('.aprice').oninput=recalc;r.querySelector('.ar').onclick=()=>{r.remove();recalc()};recalc();
+   }
+   addLine();
+   m.querySelector('#albFormClose').onclick=()=>{if(!save.disabled)closeForm()};
+   m.querySelector('#addAlbLine').onclick=()=>addLine();
+   m.querySelector('#albApplyAll').onclick=()=>{
+     const qv=m.querySelector('#albApplyQty').value,pv=m.querySelector('#albApplyPrice').value;
+     if(qv===''&&pv==='')return alert('Введите количество, цену или оба значения.');
+     m.querySelectorAll('.inv-line').forEach(r=>{
+       if(qv!=='')r.querySelector('.aq').value=Number(qv);
+       if(pv!=='')r.querySelector('.aprice').value=Number(pv).toFixed(2);
+     });
+     recalc();
+   };
+   m.querySelector('#albVat').oninput=recalc;m.querySelector('#albRec').oninput=recalc;
+   function invalid(message,input){
+     errorBox.textContent=message;
+     input?.scrollIntoView({block:'center'});
+   }
+   async function saveAgentDocument(){
+     if(save.disabled)return;
+     errorBox.textContent='';
+     const shop=m.querySelector('#albClient'),date=m.querySelector('#albDate');
+     if(!shop.value)return invalid('Выберите магазин из списка под поиском.',shop);
+     if(!date.value)return invalid('Укажите дату альбарана.',date);
+     for(const rate of [m.querySelector('#albVat'),m.querySelector('#albRec')]){
+       if(rate.value===''||rate.valueAsNumber<0||rate.valueAsNumber>100||!/^\d+(\.\d{1,2})?$/.test(rate.value))
+         return invalid('Проверьте IVA и Recargo. Допустимо от 0 до 100%.',rate);
+     }
+     const items=[];
+     for(const row of lines.querySelectorAll('.inv-line')){
+       const product=row.querySelector('.ap'),qty=row.querySelector('.aq'),price=row.querySelector('.aprice');
+       if(!product.value)return invalid('Выберите товар.',product);
+       if(!Number.isInteger(qty.valueAsNumber)||qty.valueAsNumber<1||qty.valueAsNumber>100000)
+         return invalid('Укажите целое количество от 1 до 100 000.',qty);
+       if(!/^\d+(\.\d{1,2})?$/.test(price.value)||price.valueAsNumber>10000)
+         return invalid('Укажите цену от 0 до 10 000 € с точностью до цента.',price);
+       items.push({product_id:product.value,quantity:qty.valueAsNumber,unit_price:price.valueAsNumber});
+     }
+     if(!items.length||items.length>100)return invalid('Добавьте от 1 до 100 позиций.',m.querySelector('#addAlbLine'));
+     const totals=recalc();
+     save.disabled=true;save.textContent='Сохраняем…';fields.inert=true;
+     let saved;
+     try{
+       saved=await agentAlbaranRequest({
+         p_shop:shop.value,p_request:requestId,p_date:date.value,p_vat:totals.vr,p_recargo:totals.rr,
+         p_notes:m.querySelector('#albNotes').value,p_items:items
+       });
+       if(saved?.document?.id!==requestId||!saved.document.number||!saved.items?.length)
+         throw new Error('Нет подтверждения от сервера. Повторите в этой же форме.');
+     }catch(e){
+       fields.inert=false;save.disabled=false;save.textContent='Повторить сохранение';
+       return invalid('Сохранение не подтверждено. '+e.message);
+     }
+     closeForm();
+     afterSave(saved,'Альбаран сохранён');
+   }
+   save.onclick=saveAgentDocument;
+   recalc();
+ }catch(e){
+   closeForm?.();
+   document.getElementById('agentFormError').textContent='Не удалось открыть форму. '+e.message;
+ }
+}
+
+function showAgentReceipt(saved,title='Альбаран'){
+ const x=saved.document,number=x.number;
+ const modal=albaranModal(x,saved.items,saved.client,null,true);
+ const panel=modal.querySelector('.inv-panel'),paper=modal.querySelector('#albPaper');
+ const head=panel.querySelector('.top'),close=head.querySelector('#albViewClose');
+ const print=head.querySelector('#albPrint'),download=head.querySelector('#albDownload');
+ head.classList.add('agent-alb-head');
+ head.querySelector('h2').textContent=title;
+ head.querySelector('h2').style.fontSize='18px';
+ close.setAttribute('aria-label','Закрыть документ');
+ const sheet=document.createElement('div'),bar=document.createElement('div');
+ sheet.className='agent-alb-sheet';sheet.append(paper);
+ bar.className='agent-alb-bar';
+ bar.innerHTML='<div role="status" aria-live="polite"></div><div class="invoice-actions"></div>';
+ const status=bar.firstChild,actions=bar.lastChild;
+ actions.append(download,print);
+ panel.append(sheet,bar);
+ modal.classList.add('agent-alb-preview');
+ document.body.appendChild(modal);
+ const remove=fitAgentModal(modal);
+ document.body.classList.add('agent-alb-printing');
+ // Print directly from this tap, without opening a second window on iOS.
+ print.onclick=()=>window.print();
+ let url;
+ close.onclick=()=>{
+   document.body.classList.remove('agent-alb-printing');
+   remove();
+   if(url)window.URL.revokeObjectURL(url);
+ };
+ if(canEdit(x)){
+   const edit=document.createElement('button');
+   edit.className='btn';edit.type='button';edit.textContent='Изменить';
+   edit.onclick=()=>editAddress({...x,name:saved.client.name,address:saved.client.address},close);
+   close.before(edit);
+ }
+ async function prepare(){
+   if(download.disabled)return;
+   download.disabled=true;download.textContent='Готовим PDF…';
+   status.textContent='Документ № '+number+' уже сохранён. Можно печатать.';
+   try{
+     const {file,filename}=await buildDocumentPdf(paper,number,'Albaran',true);
+     if(!modal.isConnected)return;
+     url=window.URL.createObjectURL(file);
+     const link=document.createElement('a');
+     link.className='btn invoice-btn';link.href=url;link.download=filename;
+     link.textContent='Скачать PDF';link.id='agentPdfFile';
+     download.replaceWith(link);
+     status.textContent='PDF готов. Скачайте его или выберите «Печать».';
+     if(!navigator.share||!navigator.canShare||!window.File)return;
+     const attachment=new File([file],filename,{type:'application/pdf'});
+     if(!navigator.canShare({files:[attachment]}))return;
+     const share=document.createElement('button');share.type='button';
+     share.className='btn invoice-btn';share.textContent='Поделиться PDF';share.id='agentSharePdf';
+     link.className='btn';actions.prepend(share);
+     status.textContent='В меню «Поделиться PDF» можно выбрать «Сохранить в Файлы» или «Печать».';
+     share.onclick=async()=>{
+       try{
+         await navigator.share({files:[attachment],title:'Albarán '+number});
+       }catch(e){
+         if(e.name!=='AbortError')status.textContent='Воспользуйтесь кнопкой «Скачать PDF» или «Печать».';
+       }
+     };
+   }catch(e){
+     if(!modal.isConnected||url)return;
+     download.disabled=false;download.textContent='Повторить PDF';
+     status.textContent='Альбаран сохранён. PDF не загрузился. Повторите или нажмите «Печать».';
+   }
+ }
+ download.onclick=prepare;
+ prepare();
+}
+
+boot();
+})();
+</script></body></html>

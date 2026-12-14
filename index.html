@@ -228,6 +228,7 @@ tr:hover td{background:#fbfdff}
   <div class="app">
     <div class="tabs" id="tabs">
       <button data-page="dashboard" class="active">Главная</button>
+      <button id="agentAlbaranTab" type="button" class="hidden"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11H3Z"/><path d="M3 10h18"/></svg> Мои альбараны</button>
       <button data-page="map">Карта</button>
       <button data-page="visit-route">К посещению</button>
       <button data-page="shops">Магазины</button>
@@ -237,7 +238,6 @@ tr:hover td{background:#fbfdff}
       <button data-page="electronic-catalog">Электронный каталог</button>
       <button data-page="employees">Команда</button>
       <button data-page="reports">Отчёты</button>
-      <button id="agentAlbaranTab" type="button" class="hidden">Альбаран</button>
       <button id="accountingTab" type="button" class="hidden">Бухгалтерия / склад</button>
       <button id="jointExpensesTab" data-page="joint-expenses" class="hidden">Совместные деньги</button>
       <button id="changePasswordBtn" type="button">Пароль</button>
@@ -895,7 +895,7 @@ function openModal(id){$(id).classList.add('open')} function closeModals(){docum
 document.querySelectorAll('.close').forEach(x=>x.onclick=closeModals);
 function canViewAccounting(){return profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='manager'}
 function canIssueAgentAlbaran(){return user?.id==='eaf58f27-10e3-4f84-8dab-13e77edd5ce0'&&profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='agent'}
-$('agentAlbaranTab').onclick=()=>{if(canIssueAgentAlbaran())location.assign('/accounting.html?tab=albaranes')};
+$('agentAlbaranTab').onclick=()=>{if(canIssueAgentAlbaran())location.assign('/albaranes')};
 $('accountingTab').onclick=()=>{if(canViewAccounting())location.assign('/accounting.html')};
 function isManager(){return ['manager','admin','regional_manager'].includes(profile?.role)}
 const PHOTO_BUCKET='Shop-photos';
