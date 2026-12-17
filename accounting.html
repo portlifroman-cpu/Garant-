@@ -350,7 +350,7 @@ async function openAlbaranes(){
    const m=document.createElement('div');m.className='inv-modal';
    m.innerHTML='<div class="inv-panel"><div class="top"><div><h2 style="margin:0">Albaranes</h2><div class="muted">Отгрузочные документы со своей датой и номером</div></div><div class="invoice-actions"><button id="newAlb" class="btn invoice-btn">+ Albarán</button><button id="closeAlb" class="btn">×</button></div></div>'+
    '<div style="overflow:auto;margin-top:14px"><table class="table"><thead><tr><th>Дата</th><th>№ Albarán</th><th>Клиент</th><th>Factura</th><th>Статус</th><th></th></tr></thead><tbody>'+
-   (docs.length?docs.map(x=>'<tr><td>'+esc(formatDateDMY(x.albaran_date))+'</td><td>'+esc(x.number||'—')+'</td><td>'+esc(cm[x.counterparty_id]||'—')+'</td><td>'+(x.invoice_id?'<span class="muted">связана</span>':'—')+'</td><td>'+esc(x.status||'—')+'</td><td><div class="invoice-actions"><button class="btn" data-alb-open="'+x.id+'">Открыть</button><button class="btn" data-alb-edit="'+x.id+'">Редактировать</button><button class="btn danger-btn" data-alb-del="'+x.id+'">Удалить</button></div></td></tr>').join(''):'<tr><td colspan="6" class="muted">Albaranes пока нет</td></tr>')+
+   (docs.length?docs.map(x=>'<tr><td>'+esc(formatDateDMY(x.albaran_date))+'</td><td>'+esc(x.number||'—')+'</td><td>'+esc(cm[x.counterparty_id]||'—')+'</td><td>'+(x.invoice_id?'<span class="muted">связана</span>':'—')+'</td><td>'+(x.status==='cancelled'?'<strong style="color:#991b1b">Аннулирован</strong>':esc(x.status||'—'))+'</td><td><div class="invoice-actions"><button class="btn" data-alb-open="'+x.id+'">Открыть</button>'+(x.status==='cancelled'?'':'<button class="btn" data-alb-edit="'+x.id+'">Редактировать</button>')+'<button class="btn danger-btn" data-alb-del="'+x.id+'">Удалить</button></div></td></tr>').join(''):'<tr><td colspan="6" class="muted">Albaranes пока нет</td></tr>')+
    '</tbody></table></div></div>';
    document.body.appendChild(m);
    m.querySelector('#closeAlb').onclick=()=>m.remove();
@@ -380,6 +380,7 @@ async function openAlbaranForm(editId=null){
      editId?req('/rest/v1/acc_albaran_items?select=*&albaran_id=eq.'+editId+'&order=id.asc'):Promise.resolve([])
    ]);
    const current=currentRows[0]||null;
+   if(editId&&(!current||current.status==='cancelled'))return alert('Альбаран аннулирован или удалён. Обновите список.');
    const today=current?.albaran_date||new Date().toISOString().slice(0,10);
    const number=current?.number||nextAlbaranNumber(today,existing);
    const m=document.createElement('div');m.className='inv-modal';
@@ -486,8 +487,12 @@ async function openAlbaranForm(editId=null){
      try{
        let id=editId;
        if(editId){
+         // Never let an editor opened before cancellation reissue the document or clear its lines.
+         const updated=await req('/rest/v1/acc_albaranes?id=eq.'+editId+'&status=neq.cancelled&select=id',{
+           method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)
+         });
+         if(updated?.[0]?.id!==editId)throw new Error('Альбаран аннулирован или недоступен. Обновите список.');
          await req('/rest/v1/acc_albaran_items?albaran_id=eq.'+editId,{method:'DELETE'});
-         await req('/rest/v1/acc_albaranes?id=eq.'+editId,{method:'PATCH',body:JSON.stringify(payload)});
        }else{
          const rows=await req('/rest/v1/acc_albaranes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});id=rows[0].id;
        }
@@ -513,6 +518,11 @@ async function openSavedAlbaran(id){
    const x=a[0];if(!x)return alert('Albarán не найден.');
    const cl=clients.find(c=>c.id===x.counterparty_id)||{},inv=invs.find(i=>i.id===x.invoice_id);
    const m=albaranModal(x,items,cl,inv);
+   if(x.status==='cancelled'){
+     m.querySelector('h2').textContent='ALBARÁN · Аннулирован';
+     m.querySelector('#albPaper').insertAdjacentHTML('afterbegin',
+       '<div style="border:2px solid #991b1b;color:#991b1b;text-align:center;padding:8px;margin-bottom:12px;font-weight:800;letter-spacing:2px">ANULADO</div>');
+   }
    document.body.appendChild(m);m.querySelector('#albViewClose').onclick=()=>m.remove();m.querySelector('#albPrint').onclick=()=>printInvoicePaper(m.querySelector('#albPaper').outerHTML);
    m.querySelector('#albDownload').onclick=()=>downloadAlbaranPdf(m.querySelector('#albPaper'),x.number,m.querySelector('#albDownload'));
  }catch(e){

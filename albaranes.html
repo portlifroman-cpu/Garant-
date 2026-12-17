@@ -87,6 +87,11 @@ h1{font-size:22px;margin:0}.muted{font-size:13px;color:#6b7280}.field{display:gr
 .folder .invoice-actions button{flex:1;white-space:nowrap;padding:10px 12px}
 .folder .btn,.agent-alb-modal .btn{color:#153449}
 .folder .invoice-btn,.agent-alb-modal .invoice-btn{color:white}
+.folder .delete-note,.agent-alb-head .delete-note{background:#fee8e8;color:#9b1c1c}
+@media(max-width:540px){
+  .folder .note-bottom .invoice-actions{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .folder .note-bottom .invoice-actions button{padding:10px 2px;font-size:14px}
+}
 .agent-alb-head{flex-wrap:wrap;gap:6px}
 .agent-alb-head .invoice-actions{gap:6px}
 .agent-alb-head .btn{padding:10px;min-width:44px}
@@ -235,7 +240,7 @@ async function loadNotes(){
    const rows=await folderRequest();
    if(request!==loading)return;
    if(!Array.isArray(rows))throw new Error('Повторите загрузку.');
-   notes=rows;renderNotes();
+   notes=rows.filter(x=>x.status!=='cancelled');renderNotes();
  }catch(e){
    if(request!==loading)return;
    notes=[];list.replaceChildren();summary.textContent='';
@@ -254,10 +259,9 @@ function renderNotes(){
    card.className='card';
    card.innerHTML='<div class="top"><span class="note-code">'+esc(x.number)+'</span><span class="muted">'+esc(formatDateDMY(x.albaran_date))+'</span></div>'+
      '<h2>'+esc(x.name||'Магазин')+'</h2><address>'+esc(noteAddress(x)||'Адрес не указан')+'</address>'+
-     (x.status==='cancelled'?'<p class="muted">Аннулирован</p>':'')+
      '<div class="top note-bottom"><strong>'+esc(money(x.total))+'</strong><div class="invoice-actions">'+
      '<button type="button" class="btn open">Открыть</button>'+
-     (canEdit(x)?'<button type="button" class="btn invoice-btn edit">Изменить</button>':'')+'</div></div>';
+     (canEdit(x)?'<button type="button" class="btn invoice-btn edit">Изменить</button><button type="button" class="btn delete-note">Удалить</button>':'')+'</div></div>';
    const view=card.querySelector('.open'),edit=card.querySelector('.edit');
    view.onclick=async()=>{
      if(opening||create.disabled)return;
@@ -270,9 +274,41 @@ function renderNotes(){
      finally{view.disabled=false;view.textContent='Открыть';opening=false}
    };
    if(edit)edit.onclick=()=>{if(!opening&&!create.disabled)editAddress(x)};
+   const del=card.querySelector('.delete-note');
+   if(del)del.onclick=()=>deleteNote(x,del);
    fragment.append(card);
  }
  list.replaceChildren(fragment);
+}
+async function deleteNote(x,button,previewClose=null){
+ if(opening||create.disabled||button.disabled||!canEdit(x))return;
+ const info=[x.name,noteAddress(x),money(x.total)].filter(Boolean).join('\n');
+ if(!confirm('Удалить альбаран '+x.number+' от '+formatDateDMY(x.albaran_date)+'?\n'+info+
+   '\n\nОн исчезнет из вашей папки. В бухгалтерии он останется с пометкой «Аннулирован». Фактура и склад не изменятся.'))return;
+ const panel=previewClose?.closest('.inv-modal')||app;
+ opening=true;
+ button.disabled=true;button.textContent='Удаляем…';
+ panel.inert=true;errorBox.textContent='';
+ let failure;
+ try{
+   const result=await agentAlbaranRequest({p_id:x.id,p_number:x.number,p_date:x.albaran_date,p_total:x.total},'cancel_agent_delivery_note');
+   if(result?.id!==x.id||result.status!=='cancelled')throw new Error('Обновите список и проверьте документ.');
+ }catch(e){failure=e}
+ finally{
+   panel.inert=false;opening=false;button.disabled=false;button.textContent='Удалить';
+ }
+ if(failure){
+   const message='Аннулирование не подтверждено. '+failure.message;
+   if(previewClose)alert(message);
+   else{errorBox.textContent=message;errorBox.scrollIntoView({block:'center'})}
+   return;
+ }
+ // Discard any older folder response still in flight, including after an iPhone resume.
+ ++loading;refresh.disabled=false;
+ notes=notes.filter(note=>note.id!==x.id);
+ previewClose?.click();
+ renderNotes();
+ summary.textContent='Альбаран '+x.number+' аннулирован. '+summary.textContent;
 }
 function afterSave(saved,title){
  filter.value='';
@@ -482,6 +518,7 @@ async function openAlbaranForm(){
 
 function showAgentReceipt(saved,title='Альбаран'){
  const x=saved.document,number=x.number;
+ if(x.status==='cancelled'){loadNotes();return}
  const modal=albaranModal(x,saved.items,saved.client,null,true);
  const panel=modal.querySelector('.inv-panel'),paper=modal.querySelector('#albPaper');
  const head=panel.querySelector('.top'),close=head.querySelector('#albViewClose');
@@ -513,7 +550,10 @@ function showAgentReceipt(saved,title='Альбаран'){
    const edit=document.createElement('button');
    edit.className='btn';edit.type='button';edit.textContent='Изменить';
    edit.onclick=()=>editAddress({...x,name:saved.client.name,address:saved.client.address},close);
-   close.before(edit);
+   const del=document.createElement('button');
+   del.className='btn delete-note';del.type='button';del.textContent='Удалить';
+   del.onclick=()=>deleteNote({...x,name:saved.client.name,address:saved.client.address},del,close);
+   close.before(edit,del);
  }
  async function prepare(){
    if(download.disabled)return;
