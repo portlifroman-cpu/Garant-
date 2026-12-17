@@ -31,6 +31,7 @@ label{font-size:12px;font-weight:700}
 .primary{background:var(--blue);color:#fff}
 .light{background:#e8f1ff;color:#135bac}
 .danger{background:#fee8e8;color:#a51f1f}
+.shop-delete{display:block;white-space:nowrap;margin-top:8px;min-height:44px}
 .hidden{display:none!important}
 .muted{color:var(--muted);font-size:12px}
 .nowrap{white-space:nowrap}
@@ -894,7 +895,11 @@ function toast(s){$('toast').textContent=s;$('toast').style.display='block';setT
 function openModal(id){$(id).classList.add('open')} function closeModals(){document.querySelectorAll('.modal').forEach(x=>x.classList.remove('open'))}
 document.querySelectorAll('.close').forEach(x=>x.onclick=closeModals);
 function canViewAccounting(){return profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='manager'}
-function canIssueAgentAlbaran(){return user?.id==='eaf58f27-10e3-4f84-8dab-13e77edd5ce0'&&profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='agent'}
+function isActiveAlexey(){return user?.id==='eaf58f27-10e3-4f84-8dab-13e77edd5ce0'&&profile?.active===true&&String(profile?.status||'active')==='active'&&profile?.role==='agent'}
+function canIssueAgentAlbaran(){return isActiveAlexey()}
+function canDeleteShop(shop){
+  return !!shop&&!shop.deleted_at&&(isManager()||(isActiveAlexey()&&profile.id===user.id&&profile.status==='active'&&shop.agent_id===user.id));
+}
 $('agentAlbaranTab').onclick=()=>{if(canIssueAgentAlbaran())location.assign('/albaranes')};
 $('accountingTab').onclick=()=>{if(canViewAccounting())location.assign('/accounting.html')};
 function isManager(){return ['manager','admin','regional_manager'].includes(profile?.role)}
@@ -2175,7 +2180,9 @@ function renderShops(){
    ${isManager()?'<th>Удалить</th>':''}
  </tr></thead><tbody>${rows.map((s,index)=>`<tr onclick="openShopById('${s.id}')" style="cursor:pointer">
    ${showNumbers?`<td>${index+1}</td>`:''}
-   <td>${shopBonusBadge(s)}<b>${esc(s.name)}</b><div class="muted">${esc(s.address||'')}</div></td>
+   <td>${shopBonusBadge(s)}<b>${esc(s.name)}</b><div class="muted">${esc(s.address||'')}</div>
+     ${!isManager()&&canDeleteShop(s)?`<button type="button" class="danger shop-delete" onclick="event.stopPropagation();deleteShopFromList('${s.id}',this)">Удалить магазин</button>`:''}
+   </td>
    <td>${formatShopDate(s.created_at)}</td>
    <td>${esc(s.type||'')}</td>
    <td>${esc(s.city||'')}</td>
@@ -2187,7 +2194,7 @@ function renderShops(){
    <td>${shopFollowupLabel(s)}</td>
    <td>${esc(s.phone||'')}</td>
    <td><button type="button" class="primary" onclick="event.preventDefault();event.stopPropagation();openShopTransferDetails('${s.id}')">Передача</button></td>
-   ${isManager()?`<td><button class="danger" onclick="event.stopPropagation();deleteShopFromList('${s.id}')">🗑 Удалить</button></td>`:''}
+   ${isManager()?`<td><button type="button" class="danger" onclick="event.stopPropagation();deleteShopFromList('${s.id}',this)">🗑 Удалить</button></td>`:''}
  </tr>`).join('')}</tbody></table>`;
 }
 $('shopSearch').addEventListener('input',renderShops);
@@ -2401,13 +2408,28 @@ window.resetShopFilters=()=>{
   $('shopOpenedByFilter').value='';
   renderShops();
 };
-window.deleteShopFromList=async(id)=>{
-  if(!isManager())return toast('Удалять магазины могут только руководители');
-  const s=shops.find(x=>x.id===id);if(!s)return;
+const deletingShopIds=new Set();
+window.deleteShopFromList=async(id,button)=>{
+  if(deletingShopIds.has(id))return;
+  const s=shops.find(x=>x.id===id);
+  if(!canDeleteShop(s))return toast('Нет доступа к удалению этого магазина');
   const location=[s.city,s.address].filter(Boolean).join(', ');
-  if(!confirm('Удалить магазин «'+s.name+'» из списка?'+(location?'\n'+location:'')+'\n\nОн исчезнет из списка и карты. История заказов сохранится.'))return;
-  const {error}=await db.rpc('soft_delete_shop',{p_shop_id:id});
-  if(error)return toast('Не удалось удалить магазин: '+error.message);
+  const created=s.created_at?new Date(s.created_at).toLocaleString('ru-RU',{timeZone:'Europe/Madrid'}):'';
+  const details=[location||'Адрес не указан',created&&'Карточка создана: '+created+' (Мадрид)',s.supply_terms&&shopSupplyTermsLabel(s)].filter(Boolean);
+  if(!confirm('Удалить магазин «'+s.name+'»?\n'+details.join('\n')+'\n\nОн исчезнет из списка и с карты. История заказов сохранится.'))return;
+  deletingShopIds.add(id);
+  if(button)button.disabled=true;
+  try{
+    const {error}=await db.rpc('soft_delete_shop',{p_shop_id:id});
+    if(error)throw error;
+  }catch(error){
+    return toast('Не удалось удалить магазин: '+error.message);
+  }finally{
+    deletingShopIds.delete(id);
+    if(button)button.disabled=false;
+  }
+  shops=shops.filter(shop=>shop.id!==id);
+  renderShops();
   toast('Магазин удалён из списка и с карты');
   if(selectedShop?.id===id){
     if($('editShopModal').classList.contains('open')){
@@ -2890,17 +2912,7 @@ window.saveVisit=async()=>{
 };
 
 let editCoords=null;
-window.deleteEditedShop=async()=>{
-  if(!selectedShop)return;
-  const button=$('esDelete');
-  if(button.disabled)return;
-  button.disabled=true;
-  try{
-    await window.deleteShopFromList(selectedShop.id);
-  }finally{
-    button.disabled=false;
-  }
-};
+window.deleteEditedShop=()=>selectedShop&&window.deleteShopFromList(selectedShop.id,$('esDelete'));
 window.openEditShop=()=>{
   if(!selectedShop)return;
   closeModals();
@@ -2918,7 +2930,7 @@ window.openEditShop=()=>{
   $('esOpenedByName').disabled=!isManager();
   $('esAgent').value=selectedShop.agent_id||'';
   $('esAgent').disabled=!isManager();
-  $('esDelete').classList.toggle('hidden',!isManager());
+  $('esDelete').classList.toggle('hidden',!canDeleteShop(selectedShop));
   editCoords=(selectedShop.lat!=null&&selectedShop.lng!=null)?{lat:Number(selectedShop.lat),lng:Number(selectedShop.lng)}:null;
   $('esPos').textContent=editCoords?`Точка: ${editCoords.lat.toFixed(6)}, ${editCoords.lng.toFixed(6)}`:'Точка на карте не задана';
   openModal('editShopModal');
